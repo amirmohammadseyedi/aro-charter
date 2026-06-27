@@ -12,9 +12,13 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 
 from datetime import timedelta
 import os
-from urllib.parse import urlparse
-
 from pathlib import Path
+
+from CharterBackend.hosts import (
+    ALLOWED_HOSTNAMES,
+    backend_cors_origins,
+    frontend_cors_origins,
+)
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -33,10 +37,6 @@ BACKEND_DOMAIN = os.environ.get('BACKEND_DOMAIN', 'http://localhost:8082').rstri
 FRONTEND_DOMAIN = os.environ.get('FRONTEND_DOMAIN', 'http://localhost:8083').rstrip('/')
 
 
-def _host_from_url(url):
-    return urlparse(url).hostname or 'localhost'
-
-
 def _unique_origins(*urls):
     seen = set()
     origins = []
@@ -48,24 +48,23 @@ def _unique_origins(*urls):
     return origins
 
 
-_backend_host = _host_from_url(BACKEND_DOMAIN)
-ALLOWED_HOSTS = [
-    host.strip()
-    for host in os.environ.get(
-        'ALLOWED_HOSTS',
-        f'localhost,127.0.0.1,{_backend_host}',
-    ).split(',')
-    if host.strip()
-]
+ALLOWED_HOSTS = _unique_origins(
+    *ALLOWED_HOSTNAMES,
+    *os.environ.get('ALLOWED_HOSTS', '').split(','),
+)
 
 CORS_ALLOWED_ORIGINS = _unique_origins(
     FRONTEND_DOMAIN,
-    'http://localhost:8083',
-    'http://127.0.0.1:8083',
+    BACKEND_DOMAIN,
+    *frontend_cors_origins(),
+    *backend_cors_origins(),
     *os.environ.get('CORS_ALLOWED_ORIGINS', '').split(','),
 )
 CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
 CORS_ALLOW_CREDENTIALS = True
+
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+USE_X_FORWARDED_HOST = True
 
 
 # Application definition

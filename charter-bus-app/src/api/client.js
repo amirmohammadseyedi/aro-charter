@@ -1,8 +1,6 @@
-const backendUrl = (
-  import.meta.env.VITE_BACKEND_DOMAIN ||
-  import.meta.env.VITE_BACKEND_URL ||
-  "http://localhost:8082"
-).replace(/\/$/, "");
+import { resolveBackendUrl } from "../../config/hosts.js";
+
+const backendUrl = resolveBackendUrl().replace(/\/$/, "");
 
 const API_BASE = `${backendUrl}/api`;
 
