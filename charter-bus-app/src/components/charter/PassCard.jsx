@@ -30,6 +30,12 @@ export default function PassCard({ r, onClick }) {
         {(r.serviceCount ?? 1) > 1 && (
           <span><Bus size={14} />{toFa(r.serviceCount)} سرویس</span>
         )}
+        {r.proposedPrice != null && (
+          <span><Wallet size={14} />{fmtToman(r.proposedPrice)}</span>
+        )}
+        {r.previousProposedPrice != null && (
+          <span style={{ textDecoration: "line-through", opacity: 0.6 }}><Wallet size={14} />{fmtToman(r.previousProposedPrice)}</span>
+        )}
       </div>
     </div>
   );

@@ -30,4 +30,11 @@ export const STATUS = {
   accept_passenger: { label: "تأیید مسافر", tone: "ok" },
   done: { label: "قطعی شد", tone: "done" },
   decline: { label: "رد شده", tone: "bad" },
+  cancelled: { label: "لغو شده", tone: "bad" },
 };
+
+export const CANCELLED_BY = {
+  passenger: "مسافر",
+  supplier: "تأمین‌کننده",
+};
+export const cancelledByLabel = (v) => CANCELLED_BY[v] || "—";

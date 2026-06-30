@@ -34,35 +34,49 @@ export function RequestsProvider({ children }) {
     toast(err.message, "bad");
   };
 
-  const loadPassengerRequests = useCallback(async () => {
+  // merge freshly fetched data into state and surface a toast when brand-new requests appear
+  const applyData = (data, { silent } = {}) => {
+    setRequests((prev) => {
+      if (silent && Array.isArray(data) && Array.isArray(prev)) {
+        const prevIds = new Set(prev.map((r) => r.id));
+        const added = data.filter((r) => !prevIds.has(r.id));
+        if (added.length) {
+          toast(added.length === 1 ? "یک درخواست جدید دریافت شد" : `${added.length} درخواست جدید دریافت شد`, "info");
+        }
+      }
+      return data;
+    });
+  };
+
+  const loadPassengerRequests = useCallback(async ({ silent = false } = {}) => {
     if (!getAccessToken("passenger")) {
-      toast("توکن ورود پیدا نشد — دوباره وارد شوید", "bad");
+      if (!silent) toast("توکن ورود پیدا نشد — دوباره وارد شوید", "bad");
       return;
     }
-    setLoading(true);
+    if (!silent) setLoading(true);
     try {
       const data = await fetchPassengerRequests();
-      setRequests(data);
+      applyData(data, { silent });
     } catch (err) {
-      handleApiError(err, "passenger");
+      if (!silent) handleApiError(err, "passenger");
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
-  const loadSupplierRequests = useCallback(async () => {
+  const loadSupplierRequests = useCallback(async ({ silent = false } = {}) => {
     if (!getAccessToken("supplier")) {
-      toast("توکن ورود پیدا نشد — دوباره وارد شوید", "bad");
+      if (!silent) toast("توکن ورود پیدا نشد — دوباره وارد شوید", "bad");
       return;
     }
-    setLoading(true);
+    if (!silent) setLoading(true);
     try {
       const data = await fetchSupplierRequests();
-      setRequests(data);
+      applyData(data, { silent });
     } catch (err) {
-      handleApiError(err, "supplier");
+      if (!silent) handleApiError(err, "supplier");
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
@@ -100,9 +114,11 @@ export function RequestsProvider({ children }) {
         toast(err.message, "bad");
       }
     },
-    sendQuote: async (id) => {
+    sendQuote: async (id, price) => {
       try {
-        await updateSupplierRequest(id, { status: "wait_for_passenger" });
+        const body = { status: "wait_for_passenger" };
+        if (price != null && price !== "") body.proposed_price_toman = Number(price);
+        await updateSupplierRequest(id, body);
         await loadSupplierRequests();
         toast("پیشنهاد قیمت برای مسافر ارسال شد", "ok");
       } catch (err) {
@@ -132,6 +148,24 @@ export function RequestsProvider({ children }) {
         await updateSupplierRequest(r.id, { status: "done" });
         await loadSupplierRequests();
         toast("سفر با موفقیت قطعی شد", "ok");
+      } catch (err) {
+        toast(err.message, "bad");
+      }
+    },
+    supplierCancel: async (r) => {
+      try {
+        await updateSupplierRequest(r.id, { status: "cancelled", cancelled_by: "supplier" });
+        await loadSupplierRequests();
+        toast("سفر لغو شد", "bad");
+      } catch (err) {
+        toast(err.message, "bad");
+      }
+    },
+    passengerCancel: async (r) => {
+      try {
+        await updatePassengerRequest(r.id, { status: "cancelled", cancelled_by: "passenger" });
+        await loadPassengerRequests();
+        toast("سفر لغو شد", "bad");
       } catch (err) {
         toast(err.message, "bad");
       }

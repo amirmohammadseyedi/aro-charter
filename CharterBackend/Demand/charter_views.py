@@ -81,6 +81,7 @@ class PassengerCharterRequestDetailView(APIView):
     PASSENGER_STATUSES = {
         CharterRequest.Status.ACCEPT_PASSENGER,
         CharterRequest.Status.DECLINE,
+        CharterRequest.Status.CANCELLED,
     }
 
     def patch(self, request, pk):
@@ -109,8 +110,18 @@ class PassengerCharterRequestDetailView(APIView):
                     {'detail': 'تغییر وضعیت مجاز نیست.'},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
+            update_fields = ['status']
+            if new_status == CharterRequest.Status.CANCELLED:
+                # cancellation is only allowed once a trip has been finalized
+                if charter_request.status != CharterRequest.Status.DONE:
+                    return Response(
+                        {'detail': 'فقط سفرهای قطعی‌شده قابل لغو هستند.'},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                charter_request.cancelled_by = CharterRequest.CancelledBy.PASSENGER
+                update_fields.append('cancelled_by')
             charter_request.status = new_status
-            charter_request.save(update_fields=['status'])
+            charter_request.save(update_fields=update_fields)
             logger.info(
                 'PATCH passenger request ok id=%s new_status=%s',
                 pk,

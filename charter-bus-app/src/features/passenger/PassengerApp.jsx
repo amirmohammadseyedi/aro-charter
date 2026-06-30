@@ -9,7 +9,7 @@ import Empty from "../../components/charter/Empty.jsx";
 import RequestDetail from "../../components/charter/RequestDetail.jsx";
 
 const ACTIVE_STATUSES = ["new", "in_progress", "wait_for_passenger", "accept_passenger"];
-const PAST_STATUSES = ["done", "decline"];
+const PAST_STATUSES = ["done", "decline", "cancelled"];
 
 export default function PassengerApp({ requests, loading, actions, onExit }) {
   const navigate = useNavigate();
@@ -31,6 +31,7 @@ export default function PassengerApp({ requests, loading, actions, onExit }) {
         actions={{
           passengerAccept: (r) => actions.passengerAccept(r),
           passengerDecline: (r) => actions.passengerDecline(r),
+          cancel: (r) => actions.passengerCancel(r),
         }}
       />
     );

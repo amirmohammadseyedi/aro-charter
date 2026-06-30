@@ -15,6 +15,10 @@ function SupplierPanel() {
       return;
     }
     loadSupplierRequests();
+    const id = setInterval(() => {
+      if (isAuthed("supplier")) loadSupplierRequests({ silent: true });
+    }, 10000);
+    return () => clearInterval(id);
   }, [navigate, loadSupplierRequests]);
 
   const onExit = () => {

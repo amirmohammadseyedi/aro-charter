@@ -14,6 +14,7 @@ STATUS_HISTORY_LABELS = {
     CharterRequest.Status.ACCEPT_PASSENGER: 'تأیید پیشنهاد توسط مسافر',
     CharterRequest.Status.DONE: 'سفر قطعی شد',
     CharterRequest.Status.DECLINE: 'رد شده',
+    CharterRequest.Status.CANCELLED: 'سفر لغو شد',
 }
 
 
@@ -107,6 +108,15 @@ class CharterRequestCreateSerializer(serializers.ModelSerializer):
         if errors:
             raise serializers.ValidationError(errors)
 
+        bus_type = attrs.get('bus_type') or data.get('bus_type')
+        passenger_count = attrs.get('passenger_count', data.get('passenger_count', 1))
+        service_count = attrs.get('service_count', data.get('service_count', 1))
+        capacity_error = CharterRequest.validate_passenger_capacity(
+            bus_type, passenger_count, service_count,
+        )
+        if capacity_error:
+            raise serializers.ValidationError({'passenger_count': capacity_error})
+
         return attrs
 
 
@@ -138,6 +148,7 @@ class CharterRequestReadSerializer(serializers.ModelSerializer):
                 'id': instance.id,
                 'code': f'REQ-{year}-{instance.id}',
                 'status': instance.status,
+                'cancelledBy': instance.cancelled_by or None,
                 'origin': instance.origin,
                 'destination': instance.destination,
                 'jDate': jalali_string_to_dict(instance.departure_date_jalali),
@@ -157,6 +168,7 @@ class CharterRequestReadSerializer(serializers.ModelSerializer):
                 'busType': instance.bus_type,
                 'purpose': instance.trip_purpose,
                 'proposedPrice': instance.proposed_price_toman,
+                'previousProposedPrice': instance.previous_proposed_price_toman,
                 'notes': instance.notes,
                 'passengerName': passenger.phone,
                 'passengerPhone': passenger.phone,
@@ -184,6 +196,16 @@ class CharterRequestReadSerializer(serializers.ModelSerializer):
 
 class CharterRequestStatusSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=CharterRequest.Status.choices)
+    cancelled_by = serializers.ChoiceField(
+        choices=CharterRequest.CancelledBy.choices,
+        required=False,
+        allow_null=True,
+    )
+    proposed_price_toman = serializers.IntegerField(
+        required=False,
+        allow_null=True,
+        min_value=0,
+    )
 
 
 class SupplierSignupSerializer(serializers.ModelSerializer):

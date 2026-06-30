@@ -99,6 +99,7 @@ class SupplierCharterRequestDetailView(APIView):
         CharterRequest.Status.WAIT_FOR_PASSENGER,
         CharterRequest.Status.DONE,
         CharterRequest.Status.DECLINE,
+        CharterRequest.Status.CANCELLED,
     }
 
     def patch(self, request, pk):
@@ -123,8 +124,24 @@ class SupplierCharterRequestDetailView(APIView):
                     {'detail': 'تغییر وضعیت مجاز نیست.'},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
+            update_fields = ['status']
+            if new_status == CharterRequest.Status.CANCELLED:
+                # cancellation is only allowed once a trip has been finalized
+                if charter_request.status != CharterRequest.Status.DONE:
+                    return Response(
+                        {'detail': 'فقط سفرهای قطعی‌شده قابل لغو هستند.'},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+                charter_request.cancelled_by = CharterRequest.CancelledBy.SUPPLIER
+                update_fields.append('cancelled_by')
+            # the supplier's offered price replaces the proposed price;
+            # the model's save() keeps the old value as the previous price
+            new_price = serializer.validated_data.get('proposed_price_toman')
+            if new_price is not None:
+                charter_request.proposed_price_toman = new_price
+                update_fields.append('proposed_price_toman')
             charter_request.status = new_status
-            charter_request.save(update_fields=['status'])
+            charter_request.save(update_fields=update_fields)
             logger.info('PATCH supplier request ok id=%s new_status=%s', pk, new_status)
             return Response(CharterRequestReadSerializer(charter_request).data)
         except Exception:

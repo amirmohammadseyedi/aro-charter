@@ -17,6 +17,7 @@ const SUP_FILTERS = [
   { id: "accept_passenger", label: "تأیید مسافر", match: (r) => r.status === "accept_passenger" },
   { id: "done", label: "قطعی", match: (r) => r.status === "done" },
   { id: "decline", label: "رد‌شده", match: (r) => r.status === "decline" },
+  { id: "cancelled", label: "لغو‌شده", match: (r) => r.status === "cancelled" },
 ];
 
 export default function SupplierApp({ requests, loading, actions, onExit }) {
@@ -33,7 +34,8 @@ export default function SupplierApp({ requests, loading, actions, onExit }) {
 
   const sendPrice = () => {
     if (!priceFor) return;
-    actions.sendQuote(priceFor);
+    if (!priceVal || Number(priceVal) <= 0) return;
+    actions.sendQuote(priceFor, Number(priceVal));
     setPriceFor(null);
     setPriceVal("");
   };
@@ -62,6 +64,7 @@ export default function SupplierApp({ requests, loading, actions, onExit }) {
           startReview: (r) => actions.startReview(r),
           reject: (r) => actions.reject(r),
           confirm: (r) => actions.confirm(r),
+          cancel: (r) => actions.supplierCancel(r),
         }}
       />
     );
@@ -97,7 +100,7 @@ export default function SupplierApp({ requests, loading, actions, onExit }) {
       </div>
     );
   } else if (tab === "history") {
-    const archive = requests.filter((r) => ["done", "decline"].includes(r.status));
+    const archive = requests.filter((r) => ["done", "decline", "cancelled"].includes(r.status));
     body = (
       <div className="cb-pad">
         <div className="cb-sec-title"><History size={15} />آرشیو درخواست‌ها<span className="ln" /></div>

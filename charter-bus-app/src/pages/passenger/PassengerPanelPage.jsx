@@ -15,6 +15,10 @@ function PassengerPanel() {
       return;
     }
     loadPassengerRequests();
+    const id = setInterval(() => {
+      if (isAuthed("passenger")) loadPassengerRequests({ silent: true });
+    }, 10000);
+    return () => clearInterval(id);
   }, [navigate, loadPassengerRequests]);
 
   const onExit = () => {

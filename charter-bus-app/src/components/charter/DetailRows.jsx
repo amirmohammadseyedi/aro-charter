@@ -23,7 +23,11 @@ export default function DetailRows({ r, role }) {
       <div className="cell"><div className="k"><Users size={12} />تعداد مسافر</div><div className="v">{toFa(r.passengerCount ?? 1)} نفر</div></div>
       <div className="cell"><div className="k"><Bus size={12} />تعداد سرویس</div><div className="v">{toFa(r.serviceCount ?? 1)} سرویس</div></div>
       <div className="cell full"><div className="k"><MapPin size={12} />محل سوار شدن</div><div className="v">{r.boardingPlace}</div></div>
-      <div className="cell full"><div className="k"><Wallet size={12} />قیمت پیشنهادی مسافر</div><div className="v">{fmtToman(r.proposedPrice)}</div></div>
+      <div className="cell full"><div className="k"><Wallet size={12} />قیمت پیشنهادی</div><div className="v">{fmtToman(r.proposedPrice)}</div></div>
+      {r.previousProposedPrice != null && (
+        <div className="cell full"><div className="k"><Wallet size={12} />قیمت پیشنهادی قبلی</div>
+          <div className="v" style={{ textDecoration: "line-through", color: "var(--muted)" }}>{fmtToman(r.previousProposedPrice)}</div></div>
+      )}
       {role === "supplier" && (
         <div className="cell full"><div className="k"><User size={12} />مسافر / تماس</div>
           <div className="v">{r.passengerName} — <span style={{ direction: "ltr", unicodeBidi: "isolate" }}>{r.passengerPhone}</span></div></div>

@@ -9,11 +9,13 @@ import { toFa, J_MONTHS, WD_SHORT, pad2, fmtDateLong, normalizeJalaliDate, jalal
 import { CHARTER_TYPES, BUS_TYPES, PURPOSES, labelOf, busLabel, STATUS } from "../../constants/domain.js";
 
 import Sheet from "./Sheet.jsx";
-export default function JalaliCalendar({ value, onPick, onClose }) {
+export default function JalaliCalendar({ value, onPick, onClose, minDate, title = "انتخاب تاریخ حرکت" }) {
   const today = normalizeJalaliDate(todayJalali()) || todayJalali();
-  const init = normalizeJalaliDate(value) || today;
+  const min = normalizeJalaliDate(minDate) || today;
+  const init = normalizeJalaliDate(value) || min;
   const [view, setView] = useState({ jy: init.jy, jm: init.jm });
   const todayJdn = j2d(today.jy, today.jm, today.jd);
+  const minJdn = j2d(min.jy, min.jm, min.jd);
 
   const cells = useMemo(() => {
     const len = monthLen(view.jy, view.jm);
@@ -29,7 +31,7 @@ export default function JalaliCalendar({ value, onPick, onClose }) {
   const next = () => setView((v) => (v.jm === 12 ? { jy: v.jy + 1, jm: 1 } : { jy: v.jy, jm: v.jm + 1 }));
 
   return (
-    <Sheet title="انتخاب تاریخ حرکت" onClose={onClose}>
+    <Sheet title={title} onClose={onClose}>
       <div className="cb-card" style={{ padding: 14 }}>
         <div className="cb-cal-h">
           <button className="cb-cal-nav" onClick={prev}><ChevronRight size={18} /></button>
@@ -43,7 +45,7 @@ export default function JalaliCalendar({ value, onPick, onClose }) {
           {cells.map((d, i) => {
             if (d === null) return <div key={i} className="cb-cal-cell empty" />;
             const jdn = j2d(view.jy, view.jm, d);
-            const disabled = jdn < todayJdn;
+            const disabled = jdn < minJdn;
             const isToday = view.jy === today.jy && view.jm === today.jm && d === today.jd;
             const sel = normalizeJalaliDate(value);
             const isSel = sel && sel.jy === view.jy && sel.jm === view.jm && sel.jd === d;
@@ -56,7 +58,11 @@ export default function JalaliCalendar({ value, onPick, onClose }) {
             );
           })}
         </div>
-        <div className="cb-cal-foot">امروز: {fmtDateLong(today)} — تاریخ‌های گذشته قابل انتخاب نیستند</div>
+        <div className="cb-cal-foot">
+          {minJdn > todayJdn
+            ? <>تاریخ برگشت باید از {fmtDateLong(min)} (تاریخ حرکت) به بعد باشد</>
+            : <>امروز: {fmtDateLong(today)} — تاریخ‌های گذشته قابل انتخاب نیستند</>}
+        </div>
       </div>
     </Sheet>
   );

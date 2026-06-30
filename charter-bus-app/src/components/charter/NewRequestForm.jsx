@@ -13,7 +13,7 @@ import JalaliCalendar from "./JalaliCalendar.jsx";
 import { isValidTimeValue } from "../../lib/requestForm.js";
 
 const HOURS = Array.from({ length: 24 }, (_, i) => pad2(i));
-const MINS = ["00", "05", "10", "15", "20", "25", "30", "35", "40", "45", "50", "55"];
+const MINS = ["00", "15", "30", "45"];
 const splitTime = (t) => (t ? t.split(":") : ["", ""]);
 
 function TimePicker({ value, onChange }) {
@@ -60,6 +60,23 @@ export default function NewRequestForm({ onSubmit }) {
     setErrs((e) => ({ ...e, charterType: false, returnDate: false, returnTime: false }));
   };
 
+  // jdn (Julian day number) of a Jalali date, or null if invalid
+  const jdnOf = (d) => {
+    const n = normalizeJalaliDate(d);
+    return n ? j2d(n.jy, n.jm, n.jd) : null;
+  };
+
+  const pickDeparture = (d) => {
+    const dep = jdnOf(d);
+    setF((p) => {
+      const ret = jdnOf(p.returnDate);
+      // clear a previously chosen return date if it now falls before the new departure date
+      const keepReturn = ret != null && dep != null && ret >= dep;
+      return { ...p, jDate: d, ...(keepReturn ? {} : { returnDate: null }) };
+    });
+    setErrs((e) => ({ ...e, jDate: false }));
+  };
+
   const validate = () => {
     const e = {};
     if (!f.jDate) e.jDate = true;
@@ -68,6 +85,12 @@ export default function NewRequestForm({ onSubmit }) {
     if (!f.destination.trim()) e.destination = true;
     if (!f.charterType) e.charterType = true;
     if (needsReturn && !normalizeJalaliDate(f.returnDate)) e.returnDate = true;
+    // return date must not be earlier than the departure date
+    if (needsReturn && !e.returnDate && !e.jDate) {
+      const dep = jdnOf(f.jDate);
+      const ret = jdnOf(f.returnDate);
+      if (dep != null && ret != null && ret < dep) e.returnDate = "before";
+    }
     if (needsReturn && !isValidTimeValue(f.returnTime)) e.returnTime = true;
     if (!f.boardingPlace.trim()) e.boardingPlace = true;
     if (!f.busType) e.busType = true;
@@ -144,7 +167,7 @@ export default function NewRequestForm({ onSubmit }) {
               {normalizeJalaliDate(f.returnDate) ? <span>{fmtDateLong(f.returnDate)}</span> : <span className="ph">از تقویم هجری شمسی انتخاب کنید</span>}
               <ChevronLeft className="chev" size={16} />
             </button>
-            {errs.returnDate && <div className="cb-err-text"><AlertCircle size={12} />انتخاب تاریخ برگشت الزامی است</div>}
+            {errs.returnDate && <div className="cb-err-text"><AlertCircle size={12} />{errs.returnDate === "before" ? "تاریخ برگشت نمی‌تواند قبل از تاریخ حرکت باشد" : "انتخاب تاریخ برگشت الزامی است"}</div>}
           </div>
           <div className="cb-field">
             <label className="cb-label"><Clock size={15} />ساعت برگشت <span className="cb-req">*</span></label>
@@ -224,8 +247,8 @@ export default function NewRequestForm({ onSubmit }) {
         <Send size={18} />ثبت و ارسال درخواست
       </button>
 
-      {showCal && <JalaliCalendar value={f.jDate} onPick={(d) => set("jDate", d)} onClose={() => setShowCal(false)} />}
-      {showRetCal && <JalaliCalendar value={f.returnDate} onPick={(d) => set("returnDate", d)} onClose={() => setShowRetCal(false)} />}
+      {showCal && <JalaliCalendar value={f.jDate} onPick={pickDeparture} onClose={() => setShowCal(false)} />}
+      {showRetCal && <JalaliCalendar value={f.returnDate} minDate={f.jDate} title="انتخاب تاریخ برگشت" onPick={(d) => set("returnDate", d)} onClose={() => setShowRetCal(false)} />}
     </div>
   );
 }
